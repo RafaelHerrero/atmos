@@ -102,6 +102,46 @@ components:
   </dd>
 </dl>
 
+## Non-EKS Kubernetes Clusters
+
+By default, Atmos assumes Helmfile deployments target AWS EKS clusters. To deploy to other Kubernetes providers (GKE, AKS, k3d, self-hosted), set `use_eks: false`.
+
+### Global Configuration
+
+<File title="atmos.yaml">
+```yaml
+components:
+  helmfile:
+    base_path: "components/helmfile"
+    kubeconfig_path: "${HOME}/.kube/config"
+    use_eks: false
+    command: "helmfile"
+```
+</File>
+
+When `use_eks: false`, Atmos uses your existing kubeconfig context directly without calling AWS CLI or requiring AWS credentials.
+
+### Per-Stack Configuration
+
+You can override this setting for specific stacks:
+
+<File title="stacks/local-dev.yaml">
+```yaml
+components:
+  helmfile:
+    platform:
+      use_eks: false  # Deploy to local k3d cluster
+      vars:
+        # ... component variables
+```
+</File>
+
+### Supported Providers
+
+- **Local Development:** k3d, kind, minikube, Docker Desktop
+- **Cloud Providers:** GKE (Google), AKS (Azure), DigitalOcean Kubernetes
+- **Self-Hosted:** Any Kubernetes cluster accessible via kubeconfig
+
 ## EKS Integration
 
 When `use_eks` is enabled, Atmos automatically:

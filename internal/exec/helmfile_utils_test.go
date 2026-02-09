@@ -66,7 +66,7 @@ func TestCheckHelmfileConfig(t *testing.T) {
 			expectedError: errUtils.ErrMissingHelmfileBasePath,
 		},
 		{
-			name: "UseEKS true but missing KubeconfigPath",
+			name: "UseEKS true but missing KubeconfigPath (validation moved to runtime)",
 			atmosConfig: schema.AtmosConfiguration{
 				Components: schema.Components{
 					Helmfile: schema.Helmfile{
@@ -78,10 +78,10 @@ func TestCheckHelmfileConfig(t *testing.T) {
 					},
 				},
 			},
-			expectedError: errUtils.ErrMissingHelmfileKubeconfigPath,
+			expectedError: nil, // AWS pattern validation now happens at runtime, not config check time.
 		},
 		{
-			name: "UseEKS true but missing HelmAwsProfilePattern",
+			name: "UseEKS true but missing HelmAwsProfilePattern (validation moved to runtime)",
 			atmosConfig: schema.AtmosConfiguration{
 				Components: schema.Components{
 					Helmfile: schema.Helmfile{
@@ -93,10 +93,10 @@ func TestCheckHelmfileConfig(t *testing.T) {
 					},
 				},
 			},
-			expectedError: errUtils.ErrMissingHelmfileAwsProfilePattern,
+			expectedError: nil, // AWS pattern validation now happens at runtime, not config check time.
 		},
 		{
-			name: "UseEKS true but missing ClusterNamePattern",
+			name: "UseEKS true but missing ClusterNamePattern (validation moved to runtime)",
 			atmosConfig: schema.AtmosConfiguration{
 				Components: schema.Components{
 					Helmfile: schema.Helmfile{
@@ -108,7 +108,7 @@ func TestCheckHelmfileConfig(t *testing.T) {
 					},
 				},
 			},
-			expectedError: errUtils.ErrMissingHelmfileClusterNamePattern,
+			expectedError: nil, // AWS pattern validation now happens at runtime, not config check time.
 		},
 		{
 			name: "UseEKS false with missing EKS-specific fields (should pass)",
@@ -126,7 +126,7 @@ func TestCheckHelmfileConfig(t *testing.T) {
 			expectedError: nil,
 		},
 		{
-			name: "UseEKS true with all fields missing except BasePath",
+			name: "UseEKS true with all fields missing except BasePath (validation moved to runtime)",
 			atmosConfig: schema.AtmosConfiguration{
 				Components: schema.Components{
 					Helmfile: schema.Helmfile{
@@ -138,7 +138,7 @@ func TestCheckHelmfileConfig(t *testing.T) {
 					},
 				},
 			},
-			expectedError: errUtils.ErrMissingHelmfileKubeconfigPath,
+			expectedError: nil, // AWS pattern validation now happens at runtime, not config check time.
 		},
 	}
 

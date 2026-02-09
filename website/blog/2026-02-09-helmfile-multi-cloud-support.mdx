@@ -1,0 +1,101 @@
+---
+slug: helmfile-multi-cloud-support
+title: "Atmos Now Supports Non-EKS Kubernetes Clusters for Helmfile"
+authors: [atmos]
+tags: [bugfix, enhancement]
+---
+
+Atmos now properly supports Helmfile deployments to non-AWS Kubernetes clusters including GKE, AKS, k3d, and self-hosted clusters by honoring the `use_eks: false` configuration flag.
+
+<!--truncate-->
+
+## What Changed
+
+Previously, setting `use_eks: false` in your Atmos configuration didn't work as expected due to a validation timing issue. AWS-specific patterns (`helm_aws_profile_pattern`, `cluster_name_pattern`) were validated before stack configuration was loaded, which caused validation errors even when `use_eks` was explicitly set to `false`.
+
+This release fixes the validation timing by moving AWS pattern validation from configuration initialization to runtime execution, allowing the `use_eks: false` flag to work as documented.
+
+## Why This Matters
+
+### Multi-Cloud Flexibility
+You can now deploy Helmfile components to any Kubernetes cluster:
+- **Google Cloud:** GKE clusters
+- **Microsoft Azure:** AKS clusters
+- **Local Development:** k3d, kind, minikube, Docker Desktop
+- **Self-Hosted:** Any Kubernetes cluster accessible via kubeconfig
+
+### Simplified Local Development
+Developers can now use local Kubernetes clusters for development without requiring AWS credentials or EKS clusters:
+
+```yaml
+# atmos.yaml
+components:
+  helmfile:
+    base_path: "components/helmfile"
+    kubeconfig_path: "${HOME}/.kube/config"
+    use_eks: false
+    command: "helmfile"
+```
+
+### Per-Stack Configuration
+You can mix EKS and non-EKS clusters in the same Atmos configuration by using stack-level overrides:
+
+```yaml
+# stacks/local-dev.yaml
+components:
+  helmfile:
+    platform:
+      use_eks: false  # Override for local development
+      vars:
+        # ... component variables
+```
+
+## How It Works
+
+When `use_eks: false`, Atmos:
+- Uses your existing kubeconfig context directly
+- Skips AWS CLI calls (`aws eks update-kubeconfig`)
+- Doesn't require AWS credentials or profile configuration
+- Works with any Kubernetes cluster accessible via kubeconfig
+
+When `use_eks: true` (the default), Atmos continues to work exactly as before with EKS clusters.
+
+## Migration Guide
+
+### Existing EKS Users
+**No action required.** Your existing configurations continue to work identically. The default remains `use_eks: true`.
+
+### New Non-EKS Users
+Simply set `use_eks: false` in your `atmos.yaml` or stack configuration:
+
+```yaml
+components:
+  helmfile:
+    use_eks: false
+    kubeconfig_path: "${HOME}/.kube/config"
+```
+
+Then deploy as usual:
+```bash
+atmos helmfile diff my-component -s my-stack
+atmos helmfile apply my-component -s my-stack
+```
+
+## Technical Details
+
+The fix moves AWS pattern validation from early initialization (where only global defaults are visible) to runtime execution (after stack configuration is fully merged). This ensures that stack-level `use_eks: false` overrides are properly respected.
+
+### Files Changed
+- `internal/exec/helmfile_utils.go` - Removed early AWS validation
+- `internal/exec/helmfile.go` - Added runtime validation inside UseEKS block
+- `internal/exec/helmfile_utils_test.go` - Updated test expectations
+- `website/docs/cli/configuration/components/helmfile.mdx` - Added non-EKS documentation
+
+## Get Involved
+
+- Try it with your local Kubernetes clusters and share feedback
+- Report issues on [GitHub](https://github.com/cloudposse/atmos/issues)
+- Contribute improvements via pull requests
+- Join the [Cloud Posse Slack community](https://slack.cloudposse.com/)
+
+This enhancement aligns with Atmos's vision of being a truly multi-cloud orchestration tool.

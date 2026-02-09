@@ -234,6 +234,22 @@ func ExecuteHelmfile(info schema.ConfigAndStacksInfo) error {
 	envVarsEKS := []string{}
 
 	if atmosConfig.Components.Helmfile.UseEKS {
+		// Validate EKS-specific requirements at runtime (after stack config is loaded).
+		if len(atmosConfig.Components.Helmfile.KubeconfigPath) < 1 {
+			return fmt.Errorf("%w: required when use_eks is true. Set in 'components.helmfile.kubeconfig_path' config or 'ATMOS_COMPONENTS_HELMFILE_KUBECONFIG_PATH' env var",
+				errUtils.ErrMissingHelmfileKubeconfigPath)
+		}
+
+		if len(atmosConfig.Components.Helmfile.HelmAwsProfilePattern) < 1 {
+			return fmt.Errorf("%w: required when use_eks is true. Set in 'components.helmfile.helm_aws_profile_pattern' config or 'ATMOS_COMPONENTS_HELMFILE_HELM_AWS_PROFILE_PATTERN' env var",
+				errUtils.ErrMissingHelmfileAwsProfilePattern)
+		}
+
+		if len(atmosConfig.Components.Helmfile.ClusterNamePattern) < 1 {
+			return fmt.Errorf("%w: required when use_eks is true. Set in 'components.helmfile.cluster_name_pattern' config or 'ATMOS_COMPONENTS_HELMFILE_CLUSTER_NAME_PATTERN' env var",
+				errUtils.ErrMissingHelmfileClusterNamePattern)
+		}
+
 		// Prepare AWS profile.
 		helmAwsProfile := cfg.ReplaceContextTokens(context, atmosConfig.Components.Helmfile.HelmAwsProfilePattern)
 		log.Debug("Using AWS_PROFILE", "profile", helmAwsProfile)
